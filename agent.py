@@ -27,6 +27,7 @@ MAX_OUTPUT_TOKENS = 256
 DATE_FORMAT = "%Y-%m-%d"
 QUESTION_TIME_FORMAT = "%Y-%m-%d %H:%M"
 CHAT_TIME_FORMAT = "%d/%m/%y %I:%M %p"
+CHAT_TIME_FORMAT_IOS = "%d/%m/%y %I:%M:%S %p"
 DISPLAY_TIME_FORMAT = "%a %Y-%m-%d %I:%M %p"
 
 VALID_COURSES = frozenset({"DSA", "OS", "CN", "DBMS", "PROB"})
@@ -50,18 +51,19 @@ KIND_ALIASES = {
 }
 
 MESSAGE_PATTERN = re.compile(
-    r"^(?P<date>\d\d/\d\d/\d\d), (?P<time>\d{1,2}:\d\d[\s\u202f][ap]m) - "
+    r"^\u200e?\[?(?P<date>\d\d/\d\d/\d\d), (?P<time>\d{1,2}:\d\d(?P<sec>:\d\d)?[\s\u202f][ap]m)(?:\]| -) "
     r"(?P<sender>[^:]+): (?P<text>.*)$",
     re.IGNORECASE,
 )
 SYSTEM_PATTERN = re.compile(
-    r"^\d\d/\d\d/\d\d, \d{1,2}:\d\d[\s\u202f][ap]m - ",
+    r"^\u200e?\[?\d\d/\d\d/\d\d, \d{1,2}:\d\d(?::\d\d)?[\s\u202f][ap]m(?:\]| -) ",
     re.IGNORECASE,
 )
 WHITESPACE_PATTERN = re.compile(r"[\s\u202f]+")
 NOISE_EXACT_PATTERN = re.compile(
     r"^(?:"
-    r"<media omitted>|this message was deleted|you deleted this message|null|"
+    r"<media omitted>|(?:image|video|audio|sticker|document|gif) omitted|"
+    r"this message was deleted|you deleted this message|null|"
     r"\+1|ok(?:ay|ie)?|k+|lol|l+m+a+o+|rofl|(?:ha)+|(?:he)+|"
     r"nice|cool|same|true|facts|rip|f|"
     r"thanks|thank you|thx|ty|np|welcome|gm|gn|good morning|good night|bro|bhai"
@@ -84,11 +86,12 @@ NEW MESSAGES (sent while the student was offline, from {since_str} to {asked_on_
 
 Rules:
 - Include an event ONLY if a message in NEW MESSAGES announced or changed it.
-- If NEW MESSAGES changes/reschedules an event (including one from EARLIER CONTEXT), include only the latest date.
+- If NEW MESSAGES changes/reschedules an event (including one from EARLIER CONTEXT), include only the latest date and venue.
 - Exclude any event that was cancelled in NEW MESSAGES.
 - Resolve relative dates (e.g. 'tomorrow', 'next Friday', '13th') using the [Day YYYY-MM-DD] timestamp of the message and the Calendar reference.
+- For "venue", use the room/lab/hall as named in the chat (e.g. "H105", "SH1", "Lab 2"), or null if none is given (ignore "moodle" or "in class").
 - Merge duplicates of the same event.
-- Reply with ONLY a JSON list of objects with keys "course", "kind", "date" (YYYY-MM-DD). No explanation, no prose. If none, reply [].
+- Reply with ONLY a JSON list of objects with keys "course", "kind", "date" (YYYY-MM-DD), "venue" (string or null). No explanation, no prose. If none, reply [].
 """
 
 
@@ -101,10 +104,11 @@ def parse_chat(chat_path: str) -> list[dict[str, Any]]:
         match = MESSAGE_PATTERN.match(line)
         if match:
             clean_time = WHITESPACE_PATTERN.sub(" ", match.group("time").strip())
+            time_fmt = CHAT_TIME_FORMAT_IOS if match.group("sec") else CHAT_TIME_FORMAT
             try:
                 timestamp = datetime.strptime(
                     f"{match.group('date')} {clean_time}",
-                    CHAT_TIME_FORMAT,
+                    time_fmt,
                 )
             except ValueError:
                 continue
@@ -124,7 +128,7 @@ def parse_chat(chat_path: str) -> list[dict[str, Any]]:
 def is_noise_message(text: str) -> bool:
     """Return True only for zero-signal chatter that cannot carry event info."""
     stripped = text.strip()
-    if not stripped:
+    if not stripped or stripped.startswith("\u200e"):
         return True
     if NOISE_EXACT_PATTERN.match(stripped):
         return True
@@ -221,9 +225,9 @@ def query_llm(prompt: str) -> list[Any]:
     return []
 
 
-def postprocess_events(raw_items: list[Any], cutoff_date: date) -> list[dict[str, str]]:
+def postprocess_events(raw_items: list[Any], cutoff_date: date) -> list[dict[str, str | None]]:
     """Validate, normalize, filter past dates, deduplicate, and sort events."""
-    events: list[dict[str, str]] = []
+    events: list[dict[str, str | None]] = []
     seen: set[tuple[str, str, str]] = set()
 
     for item in raw_items:
@@ -248,16 +252,21 @@ def postprocess_events(raw_items: list[Any], cutoff_date: date) -> list[dict[str
         if event_date < cutoff_date:
             continue
 
+        raw_venue = item.get("venue")
+        venue = str(raw_venue).strip() if raw_venue is not None else None
+        if not venue or venue.lower() in {"null", "none", "n/a", "unknown"}:
+            venue = None
+
         key = (course, kind, date_str)
         if key not in seen:
             seen.add(key)
-            events.append({"course": course, "kind": kind, "date": date_str})
+            events.append({"course": course, "kind": kind, "date": date_str, "venue": venue})
 
     events.sort(key=lambda ev: (ev["date"], ev["course"], ev["kind"]))
     return events
 
 
-def answer(question: dict[str, Any], chat_path: str) -> list[dict[str, str]]:
+def answer(question: dict[str, Any], chat_path: str) -> list[dict[str, str | None]]:
     """Return upcoming academic events announced or changed during the offline window."""
     messages = parse_chat(chat_path)
     since = datetime.strptime(question["since"], QUESTION_TIME_FORMAT)
