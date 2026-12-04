@@ -35,7 +35,7 @@ def _read_env_file(path):
 
 # The server address comes from .env next to run.py. A SPARK_URL environment variable overrides it.
 _ENV = _read_env_file(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
-BASE_URL = (os.environ.get("SPARK_URL") or _ENV.get("SPARK_URL") or "http://localhost:8090/v1").rstrip("/")
+BASE_URL = (os.environ.get("SPARK_URL") or _ENV.get("SPARK_URL") or "http://10.1.71.5:8090/v1").rstrip("/")
 TIMEOUT_S = 300
 HARD_MAX_TOKENS = 1024
 
