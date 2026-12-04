@@ -1,0 +1,24 @@
+dev-1: F1 0.80   1 LLM calls   71 J
+    missing  DBMS assignment 2026-11-14
+dev-2: F1 0.29   1 LLM calls   86 J
+    missing  DBMS viva 2026-11-16
+    missing  OS quiz 2026-11-17
+    missing  PROB assignment 2026-11-17
+    wrong    OS quiz 2026-11-16
+    wrong    PROB assignment 2026-11-15
+dev-3: F1 0.67   1 LLM calls   103 J
+    missing  CN assignment 2026-11-27
+    wrong    CN assignment 2026-11-28
+    wrong    PROB quiz 2026-11-26
+dev-4: F1 0.67   1 LLM calls   80 J
+    missing  OS viva 2026-11-04
+    wrong    OS lab 2026-11-04
+dev-5: F1 1.00   1 LLM calls   66 J
+dev-6: F1 1.00   1 LLM calls   63 J
+dev-7: F1 1.00   1 LLM calls   84 J
+
+Quality       F1 0.766  (precision 0.783, recall 0.750)
+Energy        553 J
+LLM calls     7  (19023 input tokens, 884 output tokens)
+Time          26 s
+Code smells   0  (run: python -m harness.smells)
