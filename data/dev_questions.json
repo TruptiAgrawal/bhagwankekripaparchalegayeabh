@@ -1,0 +1,178 @@
+[
+  {
+    "id": "dev-1",
+    "since": "2026-11-02 00:00",
+    "asked_on": "2026-11-06 20:00",
+    "question": "I was offline from Mon 02 Nov to Fri 06 Nov 20:00. What did I miss? List the quizzes, exams, labs, vivas and assignment deadlines that were announced or changed while I was away and are still coming up.",
+    "answer": [
+      {
+        "course": "DSA",
+        "kind": "quiz",
+        "date": "2026-11-12"
+      },
+      {
+        "course": "OS",
+        "kind": "assignment",
+        "date": "2026-11-13"
+      },
+      {
+        "course": "DBMS",
+        "kind": "assignment",
+        "date": "2026-11-14"
+      }
+    ]
+  },
+  {
+    "id": "dev-2",
+    "since": "2026-11-11 00:00",
+    "asked_on": "2026-11-15 21:00",
+    "question": "I was offline from Wed 11 Nov to Sun 15 Nov 21:00. What did I miss? List the quizzes, exams, labs, vivas and assignment deadlines that were announced or changed while I was away and are still coming up.",
+    "answer": [
+      {
+        "course": "CN",
+        "kind": "exam",
+        "date": "2026-11-19"
+      },
+      {
+        "course": "DBMS",
+        "kind": "viva",
+        "date": "2026-11-16"
+      },
+      {
+        "course": "OS",
+        "kind": "quiz",
+        "date": "2026-11-17"
+      },
+      {
+        "course": "PROB",
+        "kind": "assignment",
+        "date": "2026-11-17"
+      }
+    ]
+  },
+  {
+    "id": "dev-3",
+    "since": "2026-11-19 00:00",
+    "asked_on": "2026-11-24 20:00",
+    "question": "I was offline from Thu 19 Nov to Tue 24 Nov 20:00. What did I miss? List the quizzes, exams, labs, vivas and assignment deadlines that were announced or changed while I was away and are still coming up.",
+    "answer": [
+      {
+        "course": "DSA",
+        "kind": "quiz",
+        "date": "2026-11-25"
+      },
+      {
+        "course": "OS",
+        "kind": "lab",
+        "date": "2026-11-27"
+      },
+      {
+        "course": "DBMS",
+        "kind": "assignment",
+        "date": "2026-11-29"
+      },
+      {
+        "course": "CN",
+        "kind": "assignment",
+        "date": "2026-11-27"
+      }
+    ]
+  },
+  {
+    "id": "dev-4",
+    "since": "2026-10-27 00:00",
+    "asked_on": "2026-10-31 20:00",
+    "question": "I was offline from Tue 27 Oct to Sat 31 Oct 20:00. What did I miss? List the quizzes, exams, labs, vivas and assignment deadlines that were announced or changed while I was away and are still coming up.",
+    "answer": [
+      {
+        "course": "DSA",
+        "kind": "assignment",
+        "date": "2026-11-03"
+      },
+      {
+        "course": "OS",
+        "kind": "viva",
+        "date": "2026-11-04"
+      },
+      {
+        "course": "CN",
+        "kind": "quiz",
+        "date": "2026-11-05"
+      }
+    ]
+  },
+  {
+    "id": "dev-5",
+    "since": "2026-11-07 00:00",
+    "asked_on": "2026-11-10 21:00",
+    "question": "I was offline from Sat 07 Nov to Tue 10 Nov 21:00. What did I miss? List the quizzes, exams, labs, vivas and assignment deadlines that were announced or changed while I was away and are still coming up.",
+    "answer": [
+      {
+        "course": "DBMS",
+        "kind": "lab",
+        "date": "2026-11-13"
+      },
+      {
+        "course": "CN",
+        "kind": "assignment",
+        "date": "2026-11-12"
+      },
+      {
+        "course": "PROB",
+        "kind": "quiz",
+        "date": "2026-11-12"
+      }
+    ]
+  },
+  {
+    "id": "dev-6",
+    "since": "2026-11-16 00:00",
+    "asked_on": "2026-11-18 20:00",
+    "question": "I was offline from Mon 16 Nov to Wed 18 Nov 20:00. What did I miss? List the quizzes, exams, labs, vivas and assignment deadlines that were announced or changed while I was away and are still coming up.",
+    "answer": [
+      {
+        "course": "OS",
+        "kind": "quiz",
+        "date": "2026-11-19"
+      },
+      {
+        "course": "PROB",
+        "kind": "assignment",
+        "date": "2026-11-26"
+      },
+      {
+        "course": "CN",
+        "kind": "viva",
+        "date": "2026-11-19"
+      }
+    ]
+  },
+  {
+    "id": "dev-7",
+    "since": "2026-11-25 00:00",
+    "asked_on": "2026-11-28 20:00",
+    "question": "I was offline from Wed 25 Nov to Sat 28 Nov 20:00. What did I miss? List the quizzes, exams, labs, vivas and assignment deadlines that were announced or changed while I was away and are still coming up.",
+    "answer": [
+      {
+        "course": "DSA",
+        "kind": "exam",
+        "date": "2026-12-02"
+      },
+      {
+        "course": "OS",
+        "kind": "exam",
+        "date": "2026-12-05"
+      },
+      {
+        "course": "CN",
+        "kind": "exam",
+        "date": "2026-12-07"
+      },
+      {
+        "course": "DBMS",
+        "kind": "viva",
+        "date": "2026-12-01"
+      }
+    ]
+  }
+]

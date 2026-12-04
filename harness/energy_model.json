@@ -1,0 +1,7 @@
+{
+  "per_call_j": 0.0504,
+  "per_input_token_j": 0.00598,
+  "per_output_token_j": 0.4966,
+  "measured_on": "2026-12-03 17:44",
+  "background_w": 11.5
+}
