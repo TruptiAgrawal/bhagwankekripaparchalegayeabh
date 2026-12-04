@@ -21,6 +21,8 @@ CALENDAR_LOOKAHEAD_DAYS = 28
 MAX_RETRIES = 3
 INITIAL_TEMPERATURE = 0.0
 RETRY_TEMPERATURE = 0.2
+DATE_STRIP = 10
+MAX_OUTPUT_TOKENS = 256
 
 DATE_FORMAT = "%Y-%m-%d"
 QUESTION_TIME_FORMAT = "%Y-%m-%d %H:%M"
@@ -211,6 +213,7 @@ def query_llm(prompt: str) -> list[Any]:
             [{"role": "user", "content": prompt}],
             model=MODEL_NAME,
             temperature=temperature,
+            max_tokens=MAX_OUTPUT_TOKENS,
         )
         parsed = extract_json_list(reply)
         if parsed is not None:
@@ -233,7 +236,7 @@ def postprocess_events(raw_items: list[Any], cutoff_date: date) -> list[dict[str
         raw_kind = str(item.get("kind", "")).strip().lower()
         kind = KIND_ALIASES.get(raw_kind, raw_kind)
 
-        date_str = str(item.get("date", "")).strip()[:10]
+        date_str = str(item.get("date", "")).strip()[:DATE_STRIP]
         if course not in VALID_COURSES or kind not in VALID_KINDS:
             continue
 
