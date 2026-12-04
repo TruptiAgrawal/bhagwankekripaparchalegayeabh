@@ -3,120 +3,147 @@
 Given an exported WhatsApp chat and a question of the form "I was offline from X to Y, what did I
 miss?", it returns the quizzes, exams, labs, vivas and assignment deadlines that were announced or
 changed while the student was away and are still coming up.
-
-This is the version your team starts from. It works, but it was written in a hurry.
 """
 
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from harness.llm import chat
 
 
 def answer(question, chat_path):
-    # read the chat file
+    # read the chat file (preserving multi-line messages)
     with open(chat_path, encoding="utf-8") as f:
         lines = f.read().splitlines()
     msgs = []
+    msg_re = re.compile(
+        r"^(?P<date>\d\d/\d\d/\d\d), (?P<time>\d{1,2}:\d\d[\s\u202f][ap]m) - (?P<sender>[^:]+): (?P<text>.*)$",
+        re.IGNORECASE,
+    )
+    sys_re = re.compile(r"^\d\d/\d\d/\d\d, \d{1,2}:\d\d[\s\u202f][ap]m - ", re.IGNORECASE)
     for line in lines:
-        try:
-            m = re.match(r"(?P<date>\d\d/\d\d/\d\d), (?P<time>\d{1,2}:\d\d [ap]m) - (?P<sender>[^:]+): (?P<text>.*)", line)
-            t = datetime.strptime(m["date"] + " " + m["time"], "%d/%m/%y %I:%M %p")
-            msgs.append({"time": t, "sender": m["sender"], "text": m["text"]})
-        except:
-            pass
+        m = msg_re.match(line)
+        if m:
+            try:
+                clean_time = re.sub(r"[\s\u202f]+", " ", m["time"].strip())
+                t = datetime.strptime(m["date"] + " " + clean_time, "%d/%m/%y %I:%M %p")
+                msgs.append({"time": t, "sender": m["sender"], "text": m["text"]})
+            except Exception:
+                pass
+        elif msgs and not sys_re.match(line):
+            msgs[-1]["text"] = msgs[-1]["text"] + "\n" + line
 
     since = datetime.strptime(question["since"], "%Y-%m-%d %H:%M")
     asked_on = datetime.strptime(question["asked_on"], "%Y-%m-%d %H:%M")
 
-    # step 1 (filter): ask the model about every message in the window
-    relevant = []
-    for i, msg in enumerate(msgs):
-        if not since <= msg["time"] <= asked_on:
-            continue
-        prompt = ("You are a helpful assistant for college students. You read messages from a class WhatsApp "
-                  "group and help students keep track of quizzes, exams, labs, vivas and assignment deadlines.\n\n"
-                  "Here is a message from the group, sent by " + msg["sender"] + " on "
-                  + msg["time"].strftime("%A %d %B %Y at %I:%M %p") + ":\n\n" + msg["text"] + "\n\n"
-                  "Is this message about an academic event (a quiz, exam, lab, viva or assignment deadline), "
-                  "or does it change or cancel one, or answer a question about one? Answer YES or NO first, "
-                  "then explain your reasoning in one sentence.")
-        reply = chat([{"role": "user", "content": prompt}], model="qwen3.5-4b")
-        if reply.strip().upper().startswith("YES"):
-            relevant.append(i)
+    # split pre-window context and missed window (no emoji/noise prefiltering)
+    pre_window = [msg for msg in msgs if msg["time"] < since][-25:]
+    window_msgs = [msg for msg in msgs if since <= msg["time"] <= asked_on]
 
-    # step 2 (extract): pull the event details out of each relevant message
-    events = []
-    for i in relevant:
-        msg = msgs[i]
-        context = ""
-        for j in range(max(0, i - 40), i):
-            context = context + "[" + msgs[j]["time"].strftime("%d %b %I:%M %p") + "] " + msgs[j]["sender"] + ": " + msgs[j]["text"] + "\n"
-        prompt = ("You are a helpful assistant for college students. You read messages from a class WhatsApp "
-                  "group and help students keep track of quizzes, exams, labs, vivas and assignment deadlines.\n\n"
-                  "Earlier messages in the group, for context:\n" + context + "\n"
-                  "The message to look at, sent by " + msg["sender"] + " on "
-                  + msg["time"].strftime("%A %d %B %Y at %I:%M %p") + ":\n" + msg["text"] + "\n\n"
-                  "List every academic event this message announces, changes or cancels. Courses are DSA, OS, CN, "
-                  "DBMS and PROB (probability and statistics). Kinds are quiz, exam, assignment, lab and viva. "
-                  "Work out the exact date of each event (the year is 2026). Explain your reasoning in a few "
-                  "sentences first. Then give a JSON list at the end inside ```json ``` where each item has "
-                  "\"course\", \"kind\", \"date\" (YYYY-MM-DD) and \"status\" (\"new\", \"changed\" or \"cancelled\").")
-        tries = 0
-        while True:
-            # retry a little more randomly each time, in case the reply had no valid JSON
-            reply = chat([{"role": "user", "content": prompt}], model="qwen3.5-4b", temperature=0.3 * tries)
-            try:
-                found = re.findall(r"```json(.*?)```", reply, re.S)
-                items = json.loads(found[-1])
-                new = []
-                for item in items:
-                    item["sent"] = msg["time"].strftime("%Y-%m-%d %H:%M")
-                    item["message"] = msg["text"]
-                    new.append(item)
-                events.extend(new)
-                break
-            except Exception:
-                tries = tries + 1
-                if tries > 8:
-                    break
+    if not window_msgs:
+        return []
 
-    # step 3 (resolve): merge everything into the final list
+    context_text = ""
+    for msg in pre_window:
+        context_text = (
+            context_text
+            + "["
+            + msg["time"].strftime("%a %Y-%m-%d %I:%M %p")
+            + "] "
+            + msg["sender"]
+            + ": "
+            + msg["text"]
+            + "\n"
+        )
+
     window_text = ""
-    for msg in msgs:
-        if since <= msg["time"] <= asked_on:
-            window_text = window_text + "[" + msg["time"].strftime("%d %b %I:%M %p") + "] " + msg["sender"] + ": " + msg["text"] + "\n"
-    prompt = ("You are a helpful assistant for college students. You read messages from a class WhatsApp "
-              "group and help students keep track of quizzes, exams, labs, vivas and assignment deadlines.\n\n"
-              "A student was offline from " + since.strftime("%A %d %B %Y %I:%M %p") + " to "
-              + asked_on.strftime("%A %d %B %Y %I:%M %p") + ". These are all the messages they missed:\n\n"
-              + window_text + "\nThese events were extracted from those messages, in order:\n"
-              + json.dumps(events, indent=2) + "\n\n"
-              "Build the final list of events the student needs to know about. Merge duplicates of the same "
-              "event. When an event was changed later, keep only the latest version. Remove cancelled events. "
-              "Remove events whose date is before " + asked_on.strftime("%Y-%m-%d") + ". "
-              "Reply with only a JSON list where each item has \"course\", \"kind\" and \"date\" (YYYY-MM-DD).")
-    final = []
+    for msg in window_msgs:
+        window_text = (
+            window_text
+            + "["
+            + msg["time"].strftime("%a %Y-%m-%d %I:%M %p")
+            + "] "
+            + msg["sender"]
+            + ": "
+            + msg["text"]
+            + "\n"
+        )
+
+    # build a compact calendar strip so the 4B model does not have to count weekdays
+    cal_days = []
+    d = since.date()
+    end_d = asked_on.date() + timedelta(days=21)
+    while d <= end_d:
+        cal_days.append(d.strftime("%a %Y-%m-%d"))
+        d = d + timedelta(days=1)
+    calendar_ref = ", ".join(cal_days)
+
+    # single batched LLM call (replaces steps 1, 2, 3, and deleted step 4)
+    prompt = (
+        "You extract upcoming academic events from a college class WhatsApp group.\n"
+        "Valid courses: DSA, OS, CN, DBMS, PROB.\n"
+        "Valid kinds: quiz, exam, assignment, lab, viva.\n\n"
+        "Calendar reference:\n" + calendar_ref + "\n\n"
+        "EARLIER CONTEXT (sent BEFORE the student went offline — use ONLY to understand replies "
+        "in NEW MESSAGES; do NOT include events from here unless NEW MESSAGES updates/changes them):\n"
+        + (context_text if context_text else "(none)\n")
+        + "\nNEW MESSAGES (sent while the student was offline, from "
+        + since.strftime("%a %Y-%m-%d %I:%M %p")
+        + " to "
+        + asked_on.strftime("%a %Y-%m-%d %I:%M %p")
+        + "):\n"
+        + window_text
+        + "\nRules:\n"
+        "- Include an event ONLY if a message in NEW MESSAGES announced or changed it.\n"
+        "- If NEW MESSAGES changes/reschedules an event (including one from EARLIER CONTEXT), include only the latest date.\n"
+        "- Exclude any event that was cancelled in NEW MESSAGES.\n"
+        "- Resolve relative dates (e.g. 'tomorrow', 'next Friday', '13th') using the [Day YYYY-MM-DD] timestamp of the message and the Calendar reference.\n"
+        "- Merge duplicates of the same event.\n"
+        "- Reply with ONLY a JSON list of objects with keys \"course\", \"kind\", \"date\" (YYYY-MM-DD). No explanation, no prose. If none, reply [].\n"
+    )
+
+    raw_items = []
     tries = 0
-    while True:
-        reply = chat([{"role": "user", "content": prompt}], model="qwen3.5-4b")
+    while tries < 3:
+        reply = chat(
+            [{"role": "user", "content": prompt}],
+            model="qwen3.5-4b",
+            temperature=0.0 if tries == 0 else 0.2,
+        )
         try:
             text = reply[reply.index("["): reply.rindex("]") + 1]
-            final = json.loads(text)
-            break
+            parsed = json.loads(text)
+            if isinstance(parsed, list):
+                raw_items = parsed
+                break
         except Exception:
             tries = tries + 1
-            if tries > 8:
-                break
 
-    # step 4 (summarise): write a friendly note for the student
-    prompt = ("You are a helpful assistant for college students. You read messages from a class WhatsApp "
-              "group and help students keep track of quizzes, exams, labs, vivas and assignment deadlines.\n\n"
-              "Messages the student missed:\n" + window_text + "\n"
-              "Upcoming events:\n" + json.dumps(final, indent=2) + "\n\n"
-              "Write a friendly message to the student that sums up what they missed in the group, "
-              "including the upcoming events, any gossip and anything else they might find useful.")
-    summary = chat([{"role": "user", "content": prompt}], model="qwen3.5-4b")
+    # deterministic post-processing in Python
+    valid_courses = {"DSA", "OS", "CN", "DBMS", "PROB"}
+    valid_kinds = {"quiz", "exam", "assignment", "lab", "viva"}
+    cutoff_date = asked_on.date()
+
+    final = []
+    seen = set()
+    for item in raw_items:
+        if not isinstance(item, dict):
+            continue
+        course = str(item.get("course", "")).strip().upper()
+        kind = str(item.get("kind", "")).strip().lower()
+        date_str = str(item.get("date", "")).strip()[:10]
+        if course not in valid_courses or kind not in valid_kinds:
+            continue
+        try:
+            event_date = datetime.strptime(date_str, "%Y-%m-%d").date()
+        except ValueError:
+            continue
+        if event_date < cutoff_date:
+            continue
+        key = (course, kind, date_str)
+        if key not in seen:
+            seen.add(key)
+            final.append({"course": course, "kind": kind, "date": date_str})
 
     return final
