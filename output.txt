@@ -1,0 +1,59 @@
+dev-1: F1 0.86   1 LLM calls   89 J
+    wrong    PROB quiz 2026-11-09
+
+Quality       F1 0.857  (precision 0.750, recall 1.000)
+Energy        89 J
+LLM calls     1  (3236 input tokens, 140 output tokens)
+Time          4 s
+Code smells   0  (run: python -m harness.smells)
+dev-2: F1 0.57   1 LLM calls   88 J
+    missing  DBMS viva 2026-11-16
+    missing  PROB assignment 2026-11-17
+    wrong    PROB assignment 2026-11-15
+
+Quality       F1 0.571  (precision 0.667, recall 0.500)
+Energy        88 J
+LLM calls     1  (3038 input tokens, 140 output tokens)
+Time          7 s
+Code smells   0  (run: python -m harness.smells)
+dev-3: F1 0.60   1 LLM calls   102 J
+    missing  CN assignment 2026-11-27
+    wrong    CN assignment 2026-11-28
+    wrong    OS exam 2026-11-27
+    wrong    PROB quiz 2026-11-26
+
+Quality       F1 0.600  (precision 0.500, recall 0.750)
+Energy        102 J
+LLM calls     1  (3109 input tokens, 167 output tokens)
+Time          7 s
+Code smells   0  (run: python -m harness.smells)
+dev-4: F1 0.67   1 LLM calls   68 J
+    missing  OS viva 2026-11-04
+    wrong    OS lab 2026-11-04
+
+Quality       F1 0.667  (precision 0.667, recall 0.667)
+Energy        68 J
+LLM calls     1  (2058 input tokens, 112 output tokens)
+Time          5 s
+Code smells   0  (run: python -m harness.smells)
+dev-5: F1 1.00   1 LLM calls   58 J
+
+Quality       F1 1.000  (precision 1.000, recall 1.000)
+Energy        58 J
+LLM calls     1  (2499 input tokens, 86 output tokens)
+Time          4 s
+Code smells   0  (run: python -m harness.smells)
+dev-6: F1 1.00   1 LLM calls   56 J
+
+Quality       F1 1.000  (precision 1.000, recall 1.000)
+Energy        56 J
+LLM calls     1  (2145 input tokens, 86 output tokens)
+Time          2 s
+Code smells   0  (run: python -m harness.smells)
+dev-7: F1 1.00   1 LLM calls   71 J
+
+Quality       F1 1.000  (precision 1.000, recall 1.000)
+Energy        71 J
+LLM calls     1  (2497 input tokens, 113 output tokens)
+Time          4 s
+Code smells   0  (run: python -m harness.smells)
